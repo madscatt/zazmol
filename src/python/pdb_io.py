@@ -975,6 +975,20 @@ class PDB(object):
 
         return
 
+    _PDB_ATOM_IDENTITY_FIELDS = (
+        'atom name', 'alternate location', 'residue name', 'chain', 'residue id',
+        'insertion code', 'segment name')
+
+    def _pdb_atom_identity(self, lin):
+        '''
+        Fields that identify the atom on an ATOM/HETATM line. The atom serial
+        is left out because it may be renumbered or overflowed (*****).
+        '''
+        line = lin.rstrip('\r\n').ljust(80)
+        return (line[12:16].strip(), line[16].strip(), line[17:21].strip(),
+                line[21].strip(), line[22:26].strip(), line[26].strip(),
+                line[72:76].strip())
+
     def read_pdb(self,filename,**kwargs):
         '''
         Read a PDB file and populate molecule descriptors.
@@ -995,6 +1009,12 @@ class PDB(object):
         unchanged. Substituted positions must not collide with real serials
         or resolve CONECT endpoints. Residue IDs and other malformed fields
         retain their existing parsing rules.
+
+        Every later model or frame must list the same atoms in the same order
+        as the first: atom name, alternate location, residue name, chain,
+        residue id and insertion code are compared row by row (segment name
+        too, when both rows carry one). A mismatch raises a ``ValueError``
+        that names the model and row.
 
         Returns
         -------
@@ -1140,6 +1160,7 @@ class PDB(object):
         unique_occupancies = [] ; unique_betas = [] ; unique_segnames = [] ; unique_moltypes = []
         previous_resid = None
         substituted_serials = set()
+        first_frame_identity = [] # atom identity of each ATOM/HETATM row of model 1
 
         for i in range(len(infile)):
             lin=infile[i]
@@ -1151,6 +1172,7 @@ class PDB(object):
 
             if((record_name == 'ATOM' or record_name == 'HETATM') and this_frame == 1):
                 true_index += 1
+                first_frame_identity.append(self._pdb_atom_identity(lin))
                 #atom.append(string.strip(lin[0:6]))		#	1-6		record name	
                 atom.append(lin[0:6].strip())		#	1-6		record name	
                 if lin[6:11] == '*****':
@@ -1318,6 +1340,23 @@ class PDB(object):
 	
             elif((record_name == 'ATOM' or record_name == 'HETATM') and this_frame > 1):
                 true_index += 1
+                # later frames contribute coordinates only, so each row must
+                # describe the same atom as the same row of the first model
+                identity = self._pdb_atom_identity(lin)
+                expected = first_frame_identity[true_index-1]
+                # some writers give the segment name in the first model only,
+                # so compare it only when both rows carry one
+                if not (identity[-1] and expected[-1]):
+                    identity, expected = identity[:-1], expected[:-1]
+                if identity != expected:
+                    differences = ', '.join(
+                        '%s %r != %r' % (label, found, first)
+                        for label, found, first in zip(
+                            self._PDB_ATOM_IDENTITY_FIELDS, identity, expected)
+                        if found != first)
+                    raise ValueError(
+                        'PDB model %d, atom row %d does not match the atom in '
+                        'model 1: %s' % (this_frame, true_index, differences))
                 x.append(lin[30:38])				#	31-38		Real(8.3) X: angstroms	
                 y.append(lin[38:46])				#	39-46		Real(8.3) Y: angstroms	
                 z.append(lin[46:54])				#	47-54		Real(8.3) Z: angstroms	
