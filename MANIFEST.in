@@ -1,2 +1,8 @@
-recursive-include standalone_cpp_sasmol *.cmake *.cpp *.c *.hpp *.h *.md
+include standalone_cpp_sasmol/CMakeLists.txt
+recursive-include standalone_cpp_sasmol *.cpp *.c *.hpp *.h *.md
 recursive-include standalone_cpp_sasmol/cmake *.in
+
+include src/python/extensions/dcdio/dcdio.h
+include src/python/extensions/view/imd.h
+include src/python/extensions/view/view_vmd.h
+include src/python/extensions/view/vmdsock.h
