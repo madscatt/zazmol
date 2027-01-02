@@ -1,3 +1,14 @@
+## SASSIE and SASmol repositories
+
+Use the current GitHub names and checkout paths for new work.
+
+- SASSIE (formerly `zazzie`) lives in `madscatt/sassie` at `~/git_working_copies/sassie`.
+- SASmol (formerly `zazmol`) lives in `madscatt/sasmol` at `~/git_working_copies/sasmol`.
+
+Both projects develop on `dev`. Check `git remote -v` in older checkouts.
+The former directory names have no forwarding links. Keep paths in past
+run records intact. Existing access restrictions still apply.
+
 ## Scientific Computing Guidance
 
 - Do not introduce shortcuts, parameter reductions, approximations, or workflow simplifications solely to save time. Preserve the requested physics, parameter space, and analysis unless explicitly directed otherwise.
